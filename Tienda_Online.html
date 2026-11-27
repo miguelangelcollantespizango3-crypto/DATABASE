@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejercicio 3: Administración de Clientes en una Tienda Online (Modo Proyector)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    code, pre {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .slide {
+      display: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.25s ease-out, transform 0.25s ease-out;
+    }
+    .slide.active {
+      display: flex;
+      opacity: 1;
+      transform: translateY(0);
+    }
+    /* Estilos de resaltado tipo marcatextos de pizarra interactiva */
+    .hl-cliente {
+      background-color: #e0f2fe;
+      color: #0369a1;
+      padding: 0.15rem 0.35rem;
+      border-radius: 0.375rem;
+      font-weight: 700;
+      border-bottom: 2px solid #0284c7;
+    }
+    .hl-cliente-attr {
+      background-color: #f0f9ff;
+      color: #0284c7;
+      padding: 0.1rem 0.3rem;
+      border-radius: 0.25rem;
+      font-weight: 600;
+      border-bottom: 2px dashed #38bdf8;
+    }
+    .hl-producto {
+      background-color: #dcfce7;
+      color: #15803d;
+      padding: 0.15rem 0.35rem;
+      border-radius: 0.375rem;
+      font-weight: 700;
+      border-bottom: 2px solid #16a34a;
+    }
+    .hl-producto-attr {
+      background-color: #f0fdf4;
+      color: #16a34a;
+      padding: 0.1rem 0.3rem;
+      border-radius: 0.25rem;
+      font-weight: 600;
+      border-bottom: 2px dashed #4ade80;
+    }
+    .hl-compra {
+      background-color: #f3e8ff;
+      color: #7e22ce;
+      padding: 0.15rem 0.35rem;
+      border-radius: 0.375rem;
+      font-weight: 700;
+      border-bottom: 2px solid #a855f7;
+    }
+    .hl-compra-attr {
+      background-color: #faf5ff;
+      color: #9333ea;
+      padding: 0.1rem 0.3rem;
+      border-radius: 0.25rem;
+      font-weight: 600;
+      border-bottom: 2px dashed #c084fc;
+    }
+    .hl-resena {
+      background-color: #fef3c7;
+      color: #b45309;
+      padding: 0.15rem 0.35rem;
+      border-radius: 0.375rem;
+      font-weight: 700;
+      border-bottom: 2px solid #f59e0b;
+    }
+    .hl-resena-attr {
+      background-color: #fffbeb;
+      color: #d97706;
+      padding: 0.1rem 0.3rem;
+      border-radius: 0.25rem;
+      font-weight: 600;
+      border-bottom: 2px dashed #fbbf24;
+    }
+
+    /* Resaltador de sintaxis SQL con alto contraste */
+    .sql-kw { color: #2563eb; font-weight: 800; }
+    .sql-fn { color: #0d9488; font-weight: 700; }
+    .sql-str { color: #b45309; font-weight: 600; }
+    .sql-num { color: #d97706; font-weight: 700; }
+    .sql-tbl { color: #7c3aed; font-weight: 700; }
+    .sql-cmt { color: #64748b; font-style: italic; font-weight: 500; }
+
+    /* Estilos de Impresión limpios */
+    @media print {
+      body { background: white !important; }
+      header, footer, #toast, .no-print { display: none !important; }
+      .slide {
+        display: flex !important;
+        opacity: 1 !important;
+        page-break-after: always;
+        height: 100vh;
+        border: none !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between select-none bg-slate-100 text-slate-900">
+
+  <!-- TOP HEADER / CONTROL BAR -->
+  <header class="w-full bg-white border-b-2 border-slate-200 px-4 sm:px-8 py-3 flex items-center justify-between sticky top-0 z-50 shadow-sm">
+    <div class="flex items-center space-x-3">
+      <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+        <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">Base de Datos • Modo Aula</span>
+          <span class="text-xs text-slate-500 font-semibold hidden sm:inline">• Fondo Blanco</span>
+        </div>
+        <h1 class="text-sm font-extrabold text-slate-900 tracking-tight">
+          Administración de Clientes en una Tienda Online
+        </h1>
+      </div>
+    </div>
+
+    <!-- Controles de navegación y utilidades -->
+    <div class="flex items-center space-x-2 sm:space-x-3">
+      <!-- Selector desplegable de Diapositivas -->
+      <select id="slideDropdown" onchange="goToSlide(parseInt(this.value))" class="bg-white border-2 border-slate-300 hover:border-blue-500 text-slate-800 text-xs font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shadow-sm">
+        <!-- Opciones generadas por JS -->
+      </select>
+
+      <!-- Botón Anterior -->
+      <button id="headerPrevBtn" onclick="changeSlide(-1)" title="Anterior (←)" class="px-3 py-1.5 rounded-lg bg-white border-2 border-slate-300 hover:bg-slate-50 hover:border-slate-400 text-slate-700 font-bold text-xs flex items-center gap-1 transition shadow-sm">
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Indicador contador -->
+      <div class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-300 font-mono text-xs font-extrabold text-slate-800">
+        <span id="headerSlideNum">1</span> / <span id="headerTotalSlides">13</span>
+      </div>
+
+      <!-- Botón Siguiente -->
+      <button id="headerNextBtn" onclick="changeSlide(1)" title="Siguiente (→ o Espacio)" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1 transition shadow-sm">
+        <span>Siguiente</span>
+        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Botón Imprimir / PDF -->
+      <button onclick="window.print()" title="Imprimir o Guardar en PDF" class="p-2 rounded-lg bg-white border-2 border-slate-300 hover:bg-slate-50 text-slate-700 hover:text-slate-900 transition shadow-sm hidden md:flex items-center">
+        <i data-lucide="printer" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Botón Pantalla Completa -->
+      <button id="toggleFullscreenBtn" title="Pantalla Completa (F)" class="p-2 rounded-lg bg-white border-2 border-slate-300 hover:bg-slate-50 text-slate-700 hover:text-slate-900 transition shadow-sm flex items-center">
+        <i data-lucide="maximize" class="w-4 h-4" id="fullscreenIcon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- PROGRESS BAR -->
+  <div class="w-full bg-slate-200 h-1.5 relative">
+    <div id="progressBar" class="bg-blue-600 h-1.5 transition-all duration-200" style="width: 7.69%;"></div>
+  </div>
+
+  <!-- MAIN SLIDES CONTAINER (Lienzo blanco 16:9 optimizado para proyector) -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col justify-center">
+
+    <div class="w-full bg-white rounded-3xl border-2 border-slate-300 shadow-xl p-6 sm:p-8 lg:p-10 flex flex-col min-h-[580px] justify-between relative overflow-hidden">
+
+      <!-- SLIDE 1: PORTADA -->
+      <section class="slide active flex-col items-center justify-center text-center my-auto" data-slide="1">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 border-2 border-blue-200 text-blue-700 text-xs font-bold uppercase tracking-wider mb-5">
+          <i data-lucide="store" class="w-4 h-4"></i> Base de Datos Relacionales & SQL
+        </div>
+        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight leading-tight max-w-4xl">
+          Ejercicio 3: Administración de Clientes en una Tienda Online
+        </h1>
+        <p class="mt-4 text-slate-600 text-base sm:text-lg max-w-2xl font-medium leading-relaxed">
+          Taller pedagógico paso a paso: Lectura analítica del caso, marcado y deducción de entidades/atributos, modelo relacional MER y resolución de las 7 consultas SQL requeridas.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mt-8 w-full max-w-4xl text-left">
+          <div class="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200">
+            <span class="text-xs font-bold text-slate-500 uppercase">Paso 1</span>
+            <h3 class="font-bold text-slate-900 text-sm mt-1">Lectura Silenciosa</h3>
+            <p class="text-xs text-slate-600 mt-1">Texto continuo sin pistas.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-blue-50 border-2 border-blue-200">
+            <span class="text-xs font-bold text-blue-600 uppercase">Paso 2</span>
+            <h3 class="font-bold text-slate-900 text-sm mt-1">Marcado de Texto</h3>
+            <p class="text-xs text-slate-600 mt-1">Resaltado de entidades y campos.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-purple-50 border-2 border-purple-200">
+            <span class="text-xs font-bold text-purple-600 uppercase">Paso 3</span>
+            <h3 class="font-bold text-slate-900 text-sm mt-1">Modelo Relacional</h3>
+            <p class="text-xs text-slate-600 mt-1">Tablas PK/FK y Diagrama MER.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
+            <span class="text-xs font-bold text-emerald-600 uppercase">Paso 4</span>
+            <h3 class="font-bold text-slate-900 text-sm mt-1">7 Consultas SQL</h3>
+            <p class="text-xs text-slate-600 mt-1">Código explicado y resultados.</p>
+          </div>
+        </div>
+
+        <button onclick="goToSlide(2)" class="mt-8 px-8 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition shadow-lg shadow-blue-600/30 flex items-center gap-2">
+          <span>Comenzar con la Lectura</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </section>
+
+      <!-- SLIDE 2: CASO EN UN SOLO BLOQUE CONTINUO (Sin pistas para que los alumnos lean) -->
+      <section class="slide flex-col justify-start" data-slide="2">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-5">
+          <div class="flex items-center gap-2 text-slate-700 font-extrabold text-xs uppercase tracking-wider">
+            <i data-lucide="book-open" class="w-4 h-4 text-blue-600"></i> Lectura del Caso • Enunciado Original
+          </div>
+          <span class="text-xs bg-slate-100 text-slate-700 font-bold px-3 py-1 rounded-full border border-slate-300">
+            Leer con atención antes de modelar
+          </span>
+        </div>
+
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-6">
+          Ejercicio 3: Administración de Clientes en una Tienda Online
+        </h2>
+
+        <!-- Contenedor de lectura en un solo bloque continuo -->
+        <div class="p-6 sm:p-8 rounded-2xl bg-slate-50 border-2 border-slate-300 shadow-inner flex-1 flex flex-col justify-center">
+          <div class="space-y-4 text-base sm:text-lg lg:text-xl text-slate-800 leading-relaxed font-normal">
+            <p>
+              Una tienda online ha crecido rápidamente en los últimos años y ahora cuenta con una gran cantidad de clientes y productos en su catálogo. Para administrar de manera eficiente su negocio, la tienda necesita manejar información detallada sobre sus clientes, productos y compras realizadas.
+            </p>
+            <p>
+              Cada cliente registrado en la plataforma proporciona su nombre completo, correo electrónico, país de residencia y la fecha en la que se registró en la tienda. Además, algunos clientes se han suscrito a boletines promocionales, lo que permite que reciban ofertas y descuentos especiales en sus productos favoritos.
+            </p>
+            <p>
+              La tienda vende una amplia variedad de productos organizados en distintas categorías, tales como electrónica, moda, hogar, deportes y alimentos. Cada producto cuenta con un nombre, un precio unitario, una cantidad disponible en stock y un proveedor que suministra el producto.
+            </p>
+            <p>
+              Los clientes pueden realizar compras a través de la tienda online, generando un registro con la fecha de compra, el total gastado y la cantidad de productos adquiridos. Además, los clientes tienen la opción de dejar reseñas sobre los productos comprados, calificándolos con un puntaje del 1 al 5 y dejando un comentario sobre su experiencia.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-4 flex items-center justify-between text-xs font-semibold text-slate-500">
+          <span>Pregunta guía para el aula: <em>¿Cuántas tablas o entidades identificas en este modelo de comercio electrónico?</em></span>
+          <span class="text-blue-600">Avanza a la siguiente diapositiva para ver el análisis resaltado</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: ANÁLISIS DEL TEXTO CON RESALTADOS DE COLOR -->
+      <section class="slide flex-col justify-start" data-slide="3">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-4">
+          <div class="flex items-center gap-2 text-blue-700 font-extrabold text-xs uppercase tracking-wider">
+            <i data-lucide="highlighter" class="w-4 h-4"></i> Análisis del Texto • Identificación de Tablas y Atributos
+          </div>
+          <span class="text-xs bg-amber-50 text-amber-800 font-bold px-3 py-1 rounded-full border border-amber-200">
+            Detección de Información en el Enunciado
+          </span>
+        </div>
+
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-3">
+          ¿En qué parte del texto encontramos las tablas y atributos?
+        </h2>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-start">
+          <!-- Texto resaltado con marcadores fluorescentes (8 cols) -->
+          <div class="lg:col-span-8 p-5 sm:p-6 rounded-2xl bg-white border-2 border-slate-300 shadow-sm space-y-4 text-sm sm:text-base leading-relaxed text-slate-800">
+            <p>
+              Una tienda online ha crecido rápidamente en los últimos años y ahora cuenta con una gran cantidad de <span class="hl-cliente">clientes</span> y <span class="hl-producto">productos</span> en su catálogo. Para administrar de manera eficiente su negocio, la tienda necesita manejar información detallada sobre sus clientes, productos y <span class="hl-compra">compras realizadas</span>.
+            </p>
+            <p>
+              Cada <span class="hl-cliente">cliente</span> registrado en la plataforma proporciona su 
+              <span class="hl-cliente-attr">nombre completo</span>, 
+              <span class="hl-cliente-attr">correo electrónico</span>, 
+              <span class="hl-cliente-attr">país de residencia</span> y la 
+              <span class="hl-cliente-attr">fecha en la que se registró</span> en la tienda. Además, algunos clientes se han suscrito a 
+              <span class="hl-cliente-attr">boletines promocionales</span>, lo que permite que reciban ofertas y descuentos especiales.
+            </p>
+            <p>
+              La tienda vende una amplia variedad de <span class="hl-producto">productos</span> organizados en distintas 
+              <span class="hl-producto-attr">categorías</span> (como electrónica, moda, hogar, deportes y alimentos). Cada producto cuenta con un 
+              <span class="hl-producto-attr">nombre</span>, un 
+              <span class="hl-producto-attr">precio unitario</span>, una 
+              <span class="hl-producto-attr">cantidad disponible en stock</span> y un 
+              <span class="hl-producto-attr">proveedor</span> que suministra el producto.
+            </p>
+            <p>
+              Los clientes pueden realizar <span class="hl-compra">compras</span> a través de la tienda online, generando un registro con la 
+              <span class="hl-compra-attr">fecha de compra</span>, el 
+              <span class="hl-compra-attr">total gastado</span> y la 
+              <span class="hl-compra-attr">cantidad de productos adquiridos</span>. Además, los clientes tienen la opción de dejar <span class="hl-resena">reseñas</span> sobre los productos comprados, calificándolos con un 
+              <span class="hl-resena-attr">puntaje del 1 al 5</span> y dejando un 
+              <span class="hl-resena-attr">comentario</span> sobre su experiencia.
+            </p>
+          </div>
+
+          <!-- Leyenda Explicativa Detallada (4 cols) -->
+          <div class="lg:col-span-4 space-y-2.5">
+            <!-- Leyenda Clientes -->
+            <div class="p-3 rounded-xl bg-sky-50 border-2 border-sky-300 text-xs">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="w-3 h-3 rounded-full bg-sky-600"></span>
+                <span class="font-extrabold text-sky-900 text-xs uppercase">1. Entidad: Clientes</span>
+              </div>
+              <div class="text-sky-950 font-mono text-[11px] bg-white/80 p-1.5 rounded border border-sky-200">
+                <strong>Campos:</strong> nombre_completo, correo, pais, fecha_registro, suscrito_boletin.
+              </div>
+            </div>
+
+            <!-- Leyenda Productos -->
+            <div class="p-3 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-xs">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="w-3 h-3 rounded-full bg-emerald-600"></span>
+                <span class="font-extrabold text-emerald-900 text-xs uppercase">2. Entidad: Productos</span>
+              </div>
+              <div class="text-emerald-950 font-mono text-[11px] bg-white/80 p-1.5 rounded border border-emerald-200">
+                <strong>Campos:</strong> nombre, categoria, precio_unitario, stock, proveedor.
+              </div>
+            </div>
+
+            <!-- Leyenda Compras -->
+            <div class="p-3 rounded-xl bg-purple-50 border-2 border-purple-300 text-xs">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="w-3 h-3 rounded-full bg-purple-600"></span>
+                <span class="font-extrabold text-purple-900 text-xs uppercase">3. Entidad / Transacción: Compras</span>
+              </div>
+              <div class="text-purple-950 font-mono text-[11px] bg-white/80 p-1.5 rounded border border-purple-200">
+                <strong>Campos:</strong> fecha_compra, total_gastado, cantidad_productos (+ FK cliente).
+              </div>
+            </div>
+
+            <!-- Leyenda Reseñas -->
+            <div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-300 text-xs">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="w-3 h-3 rounded-full bg-amber-600"></span>
+                <span class="font-extrabold text-amber-900 text-xs uppercase">4. Intersección: Reseñas</span>
+              </div>
+              <div class="text-amber-950 font-mono text-[11px] bg-white/80 p-1.5 rounded border border-amber-200">
+                <strong>Campos:</strong> puntaje (1-5), comentario (+ FK cliente y FK producto).
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: DEFINICIÓN FORMAL DE TABLAS Y ATRIBUTOS -->
+      <section class="slide flex-col justify-start" data-slide="4">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-4">
+          <div class="flex items-center gap-2 text-blue-700 font-extrabold text-xs uppercase tracking-wider">
+            <i data-lucide="database" class="w-4 h-4"></i> Modelo Lógico Relacional
+          </div>
+          <span class="text-xs bg-slate-100 text-slate-700 font-bold px-3 py-1 rounded-full border border-slate-300">
+            Diccionario de Datos & Tipos SQL
+          </span>
+        </div>
+
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          Estructura de las 4 Tablas en Base de Datos
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">
+          Definición técnica de llaves primarias (<strong class="text-amber-700 font-mono">[PK]</strong>), foráneas (<strong class="text-blue-700 font-mono">[FK]</strong>) y tipos de datos estandarizados.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 flex-1">
+          <!-- Tabla clientes -->
+          <div class="rounded-2xl border-2 border-sky-300 bg-white overflow-hidden shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="bg-sky-600 text-white px-3 py-2 flex items-center justify-between">
+                <span class="font-mono font-bold text-xs flex items-center gap-1.5"><i data-lucide="users" class="w-3.5 h-3.5"></i> clientes</span>
+                <span class="text-[9px] uppercase font-extrabold bg-sky-800 px-1.5 py-0.5 rounded">Entidad</span>
+              </div>
+              <div class="p-2.5 space-y-1 text-[11px] font-mono">
+                <div class="flex justify-between bg-amber-50 p-1 rounded border border-amber-200">
+                  <span class="font-bold text-amber-900">id_cliente</span>
+                  <span class="font-bold text-amber-700">[PK] INT</span>
+                </div>
+                <div class="flex justify-between p-1 border-b border-slate-100">
+                  <span>nombre_completo</span><span class="text-slate-500">VARCHAR(100)</span>
+                </div>
+                <div class="flex justify-between p-1 border-b border-slate-100">
+                  <span>correo</span><span class="text-slate-500">VARCHAR(120)</span>
+                </div>
+                <div class="flex justify-between p-1 border-b border-slate-100">
+                  <span>pais</span><span class="text-slate-500">VARCHAR(50)</span>
+                </div>
+                <div class="flex justify-between p-1 border-b border-slate-100">
+                  <span>fecha_registro</span><span class="text-emerald-700 font-bold">DATE</span>
+                </div>
+                <div class="flex justify-between p-1">
+                  <span>boletin</span><span class="text-slate-500">BOOLEAN</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-2 bg-sky-50 border-t border-sky-200 text-[10px] text-sky-800 font-medium">Registro de usuarios y compradores.</div>
+          </div>
+
+          <!-- Tabla productos -->
+          <div class="rounded-2xl border-2 border-emerald-300 bg-white overflow-hidden shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="bg-emerald-600 text-white px-3 py-2 flex items-center justify-between">
+                <span class="font-mono font-bold text-xs flex items-center gap-1.5"><i data-lucide="package" class="w-3.5 h-3.5"></i> productos</span>
+                <span class="text-[9px] uppercase font-extrabold bg-emerald-800 px-1.5 py-0.5 rounded">Entidad</span>
+              </div>
+              <div class="p-2.5 space-y-1 text-[11px] font-mono">
+                <div class="flex justify-between bg-amber-50 p-1 rounded border border-amber-200">
+                  <span class="font-bold text-amber-900">id_producto</span>
+                  <span class="font-bold text-amber-700">[PK] INT</span>
+                </div>
+                <div class="flex justify-between p-1 border-b border-slate-100">
+                  <span>nombre</span><span class="text-slate-500">VARCHAR(120)</span>
+                </div>
+                <div class="flex justify-between p-1 border-b border-slate-100">
+                  <span>categoria</span><span class="text-slate-500">VARCHAR(50)</span>
+                </div>
+                <div class="flex justify-between p-1 border-b border-slate-100">
+                  <span>precio_unitario</span><span class="text-emerald-700 font-bold">DECIMAL(10,2)</span>
+                </div>
+                <div class="flex justify-between p-1 border-b border-slate-100">
+                  <span>stock</span><span class="text-sky-700 font-bold">INT</span>
+                </div>
+                <div class="flex justify-between p-1">
+                  <span>proveedor</span><span class="text-slate-500">VARCHAR(100)</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-2 bg-emerald-50 border-t border-emerald-200 text-[10px] text-emerald-800 font-medium">Inventario y catálogo disponible.</div>
+          </div>
+
+          <!-- Tabla compras -->
+          <div class="rounded-2xl border-2 border-purple-300 bg-white overflow-hidden shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="bg-purple-600 text-white px-3 py-2 flex items-center justify-between">
+                <span class="font-mono font-bold text-xs flex items-center gap-1.5"><i data-lucide="receipt" class="w-3.5 h-3.5"></i> compras</span>
+                <span class="text-[9px] uppercase font-extrabold bg-purple-800 px-1.5 py-0.5 rounded">Transacción</span>
+              </div>
+              <div class="p-2.5 space-y-1 text-[11px] font-mono">
+                <div class="flex justify-between bg-amber-50 p-1 rounded border border-amber-200">
+                  <span class="font-bold text-amber-900">id_compra</span>
+                  <span class="font-bold text-amber-700">[PK] INT</span>
+                </div>
+                <div class="flex justify-between bg-sky-50 p-1 rounded border border-sky-200">
+                  <span class="font-bold text-sky-900">id_cliente</span>
+                  <span class="font-bold text-sky-700">[FK] INT</span>
+                </div>
+                <div class="flex justify-between p-1 border-b border-slate-100">
+                  <span>fecha_compra</span><span class="text-emerald-700 font-bold">DATE</span>
+                </div>
+                <div class="flex justify-between p-1 border-b border-slate-100">
+                  <span>total_gastado</span><span class="text-purple-700 font-bold">DECIMAL(10,2)</span>
+                </div>
+                <div class="flex justify-between p-1">
+                  <span>cantidad_productos</span><span class="text-slate-500">INT</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-2 bg-purple-50 border-t border-purple-200 text-[10px] text-purple-800 font-medium">Órdenes realizadas por clientes (1:N).</div>
+          </div>
+
+          <!-- Tabla resenas -->
+          <div class="rounded-2xl border-2 border-amber-300 bg-white overflow-hidden shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="bg-amber-600 text-white px-3 py-2 flex items-center justify-between">
+                <span class="font-mono font-bold text-xs flex items-center gap-1.5"><i data-lucide="star" class="w-3.5 h-3.5"></i> resenas</span>
+                <span class="text-[9px] uppercase font-extrabold bg-amber-800 px-1.5 py-0.5 rounded">Intersección</span>
+              </div>
+              <div class="p-2.5 space-y-1 text-[11px] font-mono">
+                <div class="flex justify-between bg-amber-50 p-1 rounded border border-amber-200">
+                  <span class="font-bold text-amber-900">id_resena</span>
+                  <span class="font-bold text-amber-700">[PK] INT</span>
+                </div>
+                <div class="flex justify-between bg-sky-50 p-1 rounded border border-sky-200">
+                  <span class="font-bold text-sky-900">id_cliente</span>
+                  <span class="font-bold text-sky-700">[FK] INT</span>
+                </div>
+                <div class="flex justify-between bg-emerald-50 p-1 rounded border border-emerald-200">
+                  <span class="font-bold text-emerald-900">id_producto</span>
+                  <span class="font-bold text-emerald-700">[FK] INT</span>
+                </div>
+                <div class="flex justify-between p-1 border-b border-slate-100">
+                  <span>puntaje</span><span class="text-amber-700 font-bold">INT (1-5)</span>
+                </div>
+                <div class="flex justify-between p-1">
+                  <span>comentario</span><span class="text-slate-500">TEXT</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-2 bg-amber-50 border-t border-amber-200 text-[10px] text-amber-800 font-medium">Opinión del cliente sobre el producto (M:N).</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: DIAGRAMA RELACIONAL VISUAL (MER) -->
+      <section class="slide flex-col justify-start" data-slide="5">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-4">
+          <div class="flex items-center gap-2 text-blue-700 font-extrabold text-xs uppercase tracking-wider">
+            <i data-lucide="network" class="w-4 h-4"></i> Diagrama Entidad-Relación (MER)
+          </div>
+          <span class="text-xs bg-slate-100 text-slate-700 font-bold px-3 py-1 rounded-full border border-slate-300">
+            Relaciones y Cardinalidades
+          </span>
+        </div>
+
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          ¿Cómo interactúan las tablas de la tienda online?
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-600 mb-5">
+          Un cliente puede tener <strong class="text-purple-700">muchas compras (1:N)</strong> y escribir <strong class="text-amber-700">múltiples reseñas (1:N)</strong> para los productos del catálogo.
+        </p>
+
+        <!-- Diagrama Visual -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-center flex-1 my-auto">
+          <!-- Entidad Clientes -->
+          <div class="p-4 rounded-2xl bg-white border-2 border-sky-400 shadow-md">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-200 mb-2">
+              <span class="font-extrabold text-slate-900 text-sm font-mono flex items-center gap-1.5">
+                <i data-lucide="users" class="w-4 h-4 text-sky-600"></i> clientes
+              </span>
+              <span class="text-xs font-mono font-black px-2 py-0.5 rounded bg-sky-100 text-sky-800">1</span>
+            </div>
+            <ul class="space-y-1 text-[11px] font-mono text-slate-700">
+              <li class="font-bold text-amber-700 bg-amber-50 px-1 py-0.5 rounded">🔑 [PK] id_cliente</li>
+              <li>• nombre_completo</li>
+              <li>• correo</li>
+              <li>• pais</li>
+              <li>• fecha_registro</li>
+              <li>• boletin</li>
+            </ul>
+          </div>
+
+          <!-- Relación Compras -->
+          <div class="p-4 rounded-2xl bg-purple-50/70 border-2 border-purple-400 shadow-md">
+            <div class="flex items-center justify-between pb-2 border-b border-purple-200 mb-2">
+              <span class="font-extrabold text-slate-900 text-sm font-mono flex items-center gap-1.5">
+                <i data-lucide="receipt" class="w-4 h-4 text-purple-600"></i> compras
+              </span>
+              <span class="text-xs font-mono font-black px-2 py-0.5 rounded bg-purple-200 text-purple-900">N</span>
+            </div>
+            <ul class="space-y-1 text-[11px] font-mono text-slate-700">
+              <li class="font-bold text-amber-700 bg-white px-1 py-0.5 rounded border border-amber-200">🔑 [PK] id_compra</li>
+              <li class="font-bold text-sky-800 bg-sky-100 px-1 py-0.5 rounded flex items-center gap-1">
+                <i data-lucide="arrow-left" class="w-3 h-3 text-sky-700"></i> [FK] id_cliente
+              </li>
+              <li>• fecha_compra</li>
+              <li>• total_gastado</li>
+              <li>• cantidad_productos</li>
+            </ul>
+            <div class="mt-2 text-[10px] text-purple-800 font-bold text-center">Relación 1:N con Clientes</div>
+          </div>
+
+          <!-- Tabla Reseñas (Intersección) -->
+          <div class="p-4 rounded-2xl bg-amber-50/70 border-2 border-amber-500 shadow-md">
+            <div class="flex items-center justify-between pb-2 border-b border-amber-200 mb-2">
+              <span class="font-extrabold text-slate-900 text-sm font-mono flex items-center gap-1.5">
+                <i data-lucide="star" class="w-4 h-4 text-amber-600"></i> resenas
+              </span>
+              <span class="text-xs font-mono font-black px-2 py-0.5 rounded bg-amber-200 text-amber-900">N</span>
+            </div>
+            <ul class="space-y-1 text-[11px] font-mono text-slate-700">
+              <li class="font-bold text-amber-700 bg-white px-1 py-0.5 rounded border border-amber-200">🔑 [PK] id_resena</li>
+              <li class="font-bold text-sky-800 bg-sky-100 px-1 py-0.5 rounded flex items-center gap-1">
+                <i data-lucide="arrow-left" class="w-3 h-3 text-sky-700"></i> [FK] id_cliente
+              </li>
+              <li class="font-bold text-emerald-800 bg-emerald-100 px-1 py-0.5 rounded flex items-center gap-1">
+                <i data-lucide="arrow-right" class="w-3 h-3 text-emerald-700"></i> [FK] id_producto
+              </li>
+              <li>• puntaje (1 a 5)</li>
+              <li>• comentario</li>
+            </ul>
+            <div class="mt-2 text-[10px] text-amber-800 font-bold text-center">Conecta Clientes con Productos (M:N)</div>
+          </div>
+
+          <!-- Entidad Productos -->
+          <div class="p-4 rounded-2xl bg-white border-2 border-emerald-400 shadow-md">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-200 mb-2">
+              <span class="font-extrabold text-slate-900 text-sm font-mono flex items-center gap-1.5">
+                <i data-lucide="package" class="w-4 h-4 text-emerald-600"></i> productos
+              </span>
+              <span class="text-xs font-mono font-black px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">1</span>
+            </div>
+            <ul class="space-y-1 text-[11px] font-mono text-slate-700">
+              <li class="font-bold text-amber-700 bg-amber-50 px-1 py-0.5 rounded">🔑 [PK] id_producto</li>
+              <li>• nombre</li>
+              <li>• categoria</li>
+              <li>• precio_unitario</li>
+              <li>• stock</li>
+              <li>• proveedor</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 text-center">
+          <strong>Integridad Referencial:</strong> Cada compra y cada reseña deben pertenecer a un cliente existente. Toda reseña debe vincularse a un producto registrado.
+        </div>
+      </section>
+
+      <!-- SLIDE 6: CONSULTA 1 -->
+      <section class="slide flex-col justify-start" data-slide="6">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-4">
+          <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-black font-mono border border-blue-300">CONSULTA 1 / 7</span>
+          <span class="text-xs text-slate-500 font-bold font-mono">Proyección Directa • Cláusula SELECT</span>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-black text-slate-900 mb-2">
+          1. Seleccionar los nombres y correos de todos los clientes registrados en la tienda.
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">
+          <strong>Paso a paso:</strong> Se proyectan exclusivamente las columnas <code class="text-blue-700 font-mono font-bold">nombre_completo</code> y <code class="text-blue-700 font-mono font-bold">correo</code> desde la tabla <code class="text-purple-700 font-mono font-bold">clientes</code>. Al solicitarse "todos", no se aplica ningún filtro WHERE.
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1">
+          <!-- Código SQL -->
+          <div class="bg-slate-50 border-2 border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between">
+            <div class="bg-white px-4 py-2 flex items-center justify-between border-b border-slate-300">
+              <span class="text-xs font-mono font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="terminal" class="w-4 h-4 text-blue-600"></i> consulta_01.sql</span>
+              <button onclick="copySql(this)" data-code="SELECT nombre_completo, correo&#10;FROM clientes;" class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Código
+              </button>
+            </div>
+            <div class="p-5 font-mono text-sm sm:text-base leading-relaxed bg-white flex-1 text-slate-900">
+              <span class="sql-cmt">-- Proyección simple de columnas solicitadas</span><br>
+              <span class="sql-kw">SELECT</span> <br>
+              &nbsp;&nbsp;nombre_completo, <br>
+              &nbsp;&nbsp;correo <br>
+              <span class="sql-kw">FROM</span> <span class="sql-tbl">clientes</span>;
+            </div>
+            <div class="px-4 py-2 bg-slate-100 border-t border-slate-300 text-xs text-slate-600">
+              <strong>Claves:</strong> SELECT define qué campos extraer; FROM indica el origen de los datos.
+            </div>
+          </div>
+
+          <!-- Resultado simulado -->
+          <div class="bg-white border-2 border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between shadow-sm">
+            <div class="bg-slate-100 px-4 py-2 border-b border-slate-300 flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="table" class="w-4 h-4 text-emerald-600"></i> Tabla de Resultados (Output)</span>
+              <span class="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">4 registros</span>
+            </div>
+            <div class="overflow-x-auto p-2 flex-1">
+              <table class="w-full text-xs font-mono text-left">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-300 text-slate-700 font-bold">
+                    <th class="py-2.5 px-3">nombre_completo</th>
+                    <th class="py-2.5 px-3">correo</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-slate-800">
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-semibold">Valeria Soto</td><td class="py-2.5 px-3">vsoto@email.com</td></tr>
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-semibold">Mateo Ramos</td><td class="py-2.5 px-3">mramos@email.com</td></tr>
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-semibold">Camila Vega</td><td class="py-2.5 px-3">cvega@email.com</td></tr>
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-semibold">Daniel Ortiz</td><td class="py-2.5 px-3">dortiz@email.com</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="px-4 py-2 bg-slate-50 text-xs text-slate-500 border-t border-slate-200">
+              Se excluyen datos no solicitados como contraseñas, países o IDs.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: CONSULTA 2 -->
+      <section class="slide flex-col justify-start" data-slide="7">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-4">
+          <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-black font-mono border border-blue-300">CONSULTA 2 / 7</span>
+          <span class="text-xs text-slate-500 font-bold font-mono">Filtros Combinados • WHERE con AND</span>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-black text-slate-900 mb-2">
+          2. Mostrar los productos de la categoría "Electrónica" cuyo precio sea mayor a 100.
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">
+          <strong>Paso a paso:</strong> Se aplica la cláusula <code class="text-blue-700 font-mono font-bold">WHERE</code> combinando dos condiciones mediante el operador <code class="text-blue-700 font-mono font-bold">AND</code>: igualdad de texto (<code class="text-amber-700 font-mono">categoria = 'Electrónica'</code>) y umbral numérico (<code class="text-amber-700 font-mono">precio_unitario &gt; 100</code>).
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1">
+          <!-- Código SQL -->
+          <div class="bg-slate-50 border-2 border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between">
+            <div class="bg-white px-4 py-2 flex items-center justify-between border-b border-slate-300">
+              <span class="text-xs font-mono font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="terminal" class="w-4 h-4 text-blue-600"></i> consulta_02.sql</span>
+              <button onclick="copySql(this)" data-code="SELECT nombre, categoria, precio_unitario, stock&#10;FROM productos&#10;WHERE categoria = 'Electrónica'&#10;  AND precio_unitario > 100;" class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Código
+              </button>
+            </div>
+            <div class="p-5 font-mono text-sm sm:text-base leading-relaxed bg-white flex-1 text-slate-900">
+              <span class="sql-cmt">-- Filtro simultáneo de texto y número</span><br>
+              <span class="sql-kw">SELECT</span> <br>
+              &nbsp;&nbsp;nombre, <br>
+              &nbsp;&nbsp;categoria, <br>
+              &nbsp;&nbsp;precio_unitario, <br>
+              &nbsp;&nbsp;stock <br>
+              <span class="sql-kw">FROM</span> <span class="sql-tbl">productos</span> <br>
+              <span class="sql-kw">WHERE</span> categoria = <span class="sql-str">'Electrónica'</span> <br>
+              &nbsp;&nbsp;<span class="sql-kw">AND</span> precio_unitario &gt; <span class="sql-num">100</span>;
+            </div>
+            <div class="px-4 py-2 bg-slate-100 border-t border-slate-300 text-xs text-slate-600">
+              Ambos criterios deben evaluarse como verdaderos (TRUE) para cada fila.
+            </div>
+          </div>
+
+          <!-- Resultado simulado -->
+          <div class="bg-white border-2 border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between shadow-sm">
+            <div class="bg-slate-100 px-4 py-2 border-b border-slate-300 flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="table" class="w-4 h-4 text-emerald-600"></i> Tabla de Resultados</span>
+              <span class="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">2 productos</span>
+            </div>
+            <div class="overflow-x-auto p-2 flex-1">
+              <table class="w-full text-xs font-mono text-left">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-300 text-slate-700 font-bold">
+                    <th class="py-2.5 px-3">nombre</th>
+                    <th class="py-2.5 px-3">categoria</th>
+                    <th class="py-2.5 px-3">precio ($)</th>
+                    <th class="py-2.5 px-3">stock</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-slate-800">
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-bold text-slate-900">Auriculares Bluetooth Pro</td>
+                    <td class="py-2.5 px-3 text-sky-700">Electrónica</td>
+                    <td class="py-2.5 px-3 font-bold text-emerald-700">$129.99</td>
+                    <td class="py-2.5 px-3">25</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-bold text-slate-900">Monitor Gamer 27" 144Hz</td>
+                    <td class="py-2.5 px-3 text-sky-700">Electrónica</td>
+                    <td class="py-2.5 px-3 font-bold text-emerald-700">$249.50</td>
+                    <td class="py-2.5 px-3">8</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="px-4 py-2 bg-slate-50 text-xs text-slate-500 border-t border-slate-200">
+              Cables o accesorios de electrónica por debajo de $100 no se muestran.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: CONSULTA 3 -->
+      <section class="slide flex-col justify-start" data-slide="8">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-4">
+          <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-black font-mono border border-blue-300">CONSULTA 3 / 7</span>
+          <span class="text-xs text-slate-500 font-bold font-mono">Ordenamiento Descendente • ORDER BY DESC</span>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-black text-slate-900 mb-2">
+          3. Ordenar la lista de clientes por fecha de registro, mostrando primero los más recientes.
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">
+          <strong>Paso a paso:</strong> Se utiliza la cláusula <code class="text-blue-700 font-mono font-bold">ORDER BY fecha_registro DESC</code>. El modificador <code class="text-blue-700 font-mono font-bold">DESC</code> coloca las fechas más cercanas al presente en los primeros puestos.
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1">
+          <!-- Código SQL -->
+          <div class="bg-slate-50 border-2 border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between">
+            <div class="bg-white px-4 py-2 flex items-center justify-between border-b border-slate-300">
+              <span class="text-xs font-mono font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="terminal" class="w-4 h-4 text-blue-600"></i> consulta_03.sql</span>
+              <button onclick="copySql(this)" data-code="SELECT nombre_completo, correo, pais, fecha_registro&#10;FROM clientes&#10;ORDER BY fecha_registro DESC;" class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Código
+              </button>
+            </div>
+            <div class="p-5 font-mono text-sm sm:text-base leading-relaxed bg-white flex-1 text-slate-900">
+              <span class="sql-cmt">-- Orden cronológico decreciente</span><br>
+              <span class="sql-kw">SELECT</span> <br>
+              &nbsp;&nbsp;nombre_completo, <br>
+              &nbsp;&nbsp;correo, <br>
+              &nbsp;&nbsp;pais, <br>
+              &nbsp;&nbsp;fecha_registro <br>
+              <span class="sql-kw">FROM</span> <span class="sql-tbl">clientes</span> <br>
+              <span class="sql-kw">ORDER BY</span> fecha_registro <span class="sql-kw">DESC</span>;
+            </div>
+            <div class="px-4 py-2 bg-slate-100 border-t border-slate-300 text-xs text-slate-600">
+              Si se omitiera DESC, SQL ordenaría en ASC (mostrando primero a los clientes más antiguos).
+            </div>
+          </div>
+
+          <!-- Resultado simulado -->
+          <div class="bg-white border-2 border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between shadow-sm">
+            <div class="bg-slate-100 px-4 py-2 border-b border-slate-300 flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="table" class="w-4 h-4 text-emerald-600"></i> Tabla de Resultados</span>
+              <span class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">Fecha DESC</span>
+            </div>
+            <div class="overflow-x-auto p-2 flex-1">
+              <table class="w-full text-xs font-mono text-left">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-300 text-slate-700 font-bold">
+                    <th class="py-2.5 px-3">nombre_completo</th>
+                    <th class="py-2.5 px-3">pais</th>
+                    <th class="py-2.5 px-3">fecha_registro</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-slate-800">
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-semibold">Mateo Ramos</td><td class="py-2.5 px-3">Chile</td><td class="py-2.5 px-3 font-bold text-blue-700">2024-03-12</td></tr>
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-semibold">Daniel Ortiz</td><td class="py-2.5 px-3">México</td><td class="py-2.5 px-3 font-bold text-blue-700">2024-01-20</td></tr>
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-semibold">Camila Vega</td><td class="py-2.5 px-3">Perú</td><td class="py-2.5 px-3 font-bold text-blue-700">2023-11-05</td></tr>
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-semibold">Valeria Soto</td><td class="py-2.5 px-3">México</td><td class="py-2.5 px-3 font-bold text-blue-700">2023-06-18</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="px-4 py-2 bg-slate-50 text-xs text-slate-500 border-t border-slate-200">
+              El cliente más nuevo (marzo 2024) aparece en la primera posición.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: CONSULTA 4 -->
+      <section class="slide flex-col justify-start" data-slide="9">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-4">
+          <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-black font-mono border border-blue-300">CONSULTA 4 / 7</span>
+          <span class="text-xs text-slate-500 font-bold font-mono">Filtro de Inventario • WHERE + ORDER BY ASC</span>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-black text-slate-900 mb-2">
+          4. Obtener los productos con menos de 10 unidades en stock, ordenados por cantidad disponible.
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">
+          <strong>Paso a paso:</strong> Se filtra con <code class="text-blue-700 font-mono font-bold">WHERE stock &lt; 10</code> para detectar artículos en estado crítico de inventario y se ordenan de menor a mayor con <code class="text-blue-700 font-mono font-bold">ORDER BY stock ASC</code> para priorizar el reabastecimiento.
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1">
+          <!-- Código SQL -->
+          <div class="bg-slate-50 border-2 border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between">
+            <div class="bg-white px-4 py-2 flex items-center justify-between border-b border-slate-300">
+              <span class="text-xs font-mono font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="terminal" class="w-4 h-4 text-blue-600"></i> consulta_04.sql</span>
+              <button onclick="copySql(this)" data-code="SELECT nombre, categoria, stock, precio_unitario, proveedor&#10;FROM productos&#10;WHERE stock < 10&#10;ORDER BY stock ASC;" class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Código
+              </button>
+            </div>
+            <div class="p-5 font-mono text-sm sm:text-base leading-relaxed bg-white flex-1 text-slate-900">
+              <span class="sql-cmt">-- Productos con alerta de bajo inventario</span><br>
+              <span class="sql-kw">SELECT</span> <br>
+              &nbsp;&nbsp;nombre, <br>
+              &nbsp;&nbsp;categoria, <br>
+              &nbsp;&nbsp;stock, <br>
+              &nbsp;&nbsp;precio_unitario, <br>
+              &nbsp;&nbsp;proveedor <br>
+              <span class="sql-kw">FROM</span> <span class="sql-tbl">productos</span> <br>
+              <span class="sql-kw">WHERE</span> stock &lt; <span class="sql-num">10</span> <br>
+              <span class="sql-kw">ORDER BY</span> stock <span class="sql-kw">ASC</span>;
+            </div>
+            <div class="px-4 py-2 bg-slate-100 border-t border-slate-300 text-xs text-slate-600">
+              ASC (ascendente) es la opción predeterminada, pero explicitarlo mejora la legibilidad.
+            </div>
+          </div>
+
+          <!-- Resultado simulado -->
+          <div class="bg-white border-2 border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between shadow-sm">
+            <div class="bg-slate-100 px-4 py-2 border-b border-slate-300 flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i> Alerta de Stock</span>
+              <span class="text-[11px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded">&lt; 10 unidades</span>
+            </div>
+            <div class="overflow-x-auto p-2 flex-1">
+              <table class="w-full text-xs font-mono text-left">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-300 text-slate-700 font-bold">
+                    <th class="py-2.5 px-3">nombre</th>
+                    <th class="py-2.5 px-3">categoria</th>
+                    <th class="py-2.5 px-3">stock</th>
+                    <th class="py-2.5 px-3">proveedor</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-slate-800">
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-bold text-slate-900">Cafetera Espresso Italiana</td>
+                    <td class="py-2.5 px-3 text-slate-600">Hogar</td>
+                    <td class="py-2.5 px-3 font-bold text-rose-600">2</td>
+                    <td class="py-2.5 px-3 text-slate-500">Distribuidora Hogar S.A.</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-bold text-slate-900">Zapatillas Running Pro</td>
+                    <td class="py-2.5 px-3 text-slate-600">Deportes</td>
+                    <td class="py-2.5 px-3 font-bold text-amber-600">5</td>
+                    <td class="py-2.5 px-3 text-slate-500">SportMax Ltda.</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-bold text-slate-900">Monitor Gamer 27" 144Hz</td>
+                    <td class="py-2.5 px-3 text-slate-600">Electrónica</td>
+                    <td class="py-2.5 px-3 font-bold text-amber-600">8</td>
+                    <td class="py-2.5 px-3 text-slate-500">TechGlobal Imports</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="px-4 py-2 bg-slate-50 text-xs text-slate-500 border-t border-slate-200">
+              Permite al equipo de logística pedir reposición urgente al proveedor.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: CONSULTA 5 -->
+      <section class="slide flex-col justify-start" data-slide="10">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-4">
+          <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-black font-mono border border-blue-300">CONSULTA 5 / 7</span>
+          <span class="text-xs text-slate-500 font-bold font-mono">Unión de Tablas • INNER JOIN + WHERE + ORDER BY</span>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-black text-slate-900 mb-2">
+          5. Mostrar las reseñas con calificación de 5 estrellas, ordenadas alfabéticamente por el nombre del cliente.
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">
+          <strong>Paso a paso:</strong> Como las reseñas solo guardan el ID del cliente, se requiere un <code class="text-blue-700 font-mono font-bold">INNER JOIN</code> entre <code class="text-purple-700 font-mono font-bold">resenas</code> y <code class="text-purple-700 font-mono font-bold">clientes</code> mediante <code class="text-blue-700 font-mono font-bold">id_cliente</code>. Luego se filtra por <code class="text-amber-700 font-mono">puntaje = 5</code> y se ordena con <code class="text-blue-700 font-mono font-bold">ORDER BY c.nombre_completo ASC</code>.
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1">
+          <!-- Código SQL -->
+          <div class="bg-slate-50 border-2 border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between">
+            <div class="bg-white px-4 py-2 flex items-center justify-between border-b border-slate-300">
+              <span class="text-xs font-mono font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="terminal" class="w-4 h-4 text-blue-600"></i> consulta_05.sql</span>
+              <button onclick="copySql(this)" data-code="SELECT &#10;  c.nombre_completo, &#10;  r.puntaje, &#10;  r.comentario&#10;FROM resenas r&#10;INNER JOIN clientes c ON r.id_cliente = c.id_cliente&#10;WHERE r.puntaje = 5&#10;ORDER BY c.nombre_completo ASC;" class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Código
+              </button>
+            </div>
+            <div class="p-4 font-mono text-xs sm:text-sm leading-relaxed bg-white flex-1 text-slate-900">
+              <span class="sql-kw">SELECT</span> <br>
+              &nbsp;&nbsp;c.nombre_completo, <br>
+              &nbsp;&nbsp;r.puntaje, <br>
+              &nbsp;&nbsp;r.comentario <br>
+              <span class="sql-kw">FROM</span> <span class="sql-tbl">resenas</span> r <br>
+              <span class="sql-kw">INNER JOIN</span> <span class="sql-tbl">clientes</span> c <br>
+              &nbsp;&nbsp;<span class="sql-kw">ON</span> r.id_cliente = c.id_cliente <br>
+              <span class="sql-kw">WHERE</span> r.puntaje = <span class="sql-num">5</span> <br>
+              <span class="sql-kw">ORDER BY</span> c.nombre_completo <span class="sql-kw">ASC</span>;
+            </div>
+            <div class="px-4 py-2 bg-slate-100 border-t border-slate-300 text-xs text-slate-600">
+              El JOIN permite traer el nombre humano del cliente en lugar de un número de ID.
+            </div>
+          </div>
+
+          <!-- Resultado simulado -->
+          <div class="bg-white border-2 border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between shadow-sm">
+            <div class="bg-slate-100 px-4 py-2 border-b border-slate-300 flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="table" class="w-4 h-4 text-emerald-600"></i> Tabla de Resultados</span>
+              <span class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">★ 5 Estrellas</span>
+            </div>
+            <div class="overflow-x-auto p-2 flex-1">
+              <table class="w-full text-xs font-mono text-left">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-300 text-slate-700 font-bold">
+                    <th class="py-2.5 px-3">cliente (A-Z)</th>
+                    <th class="py-2.5 px-3">puntaje</th>
+                    <th class="py-2.5 px-3">comentario</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-slate-800">
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-semibold text-slate-900">Camila Vega</td>
+                    <td class="py-2.5 px-3 font-bold text-amber-600">★★★★★ (5)</td>
+                    <td class="py-2.5 px-3 text-slate-600 italic">"Excelente calidad del monitor, llegó antes de tiempo."</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-semibold text-slate-900">Daniel Ortiz</td>
+                    <td class="py-2.5 px-3 font-bold text-amber-600">★★★★★ (5)</td>
+                    <td class="py-2.5 px-3 text-slate-600 italic">"El café sale perfecto, muy fácil de limpiar."</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-semibold text-slate-900">Valeria Soto</td>
+                    <td class="py-2.5 px-3 font-bold text-amber-600">★★★★★ (5)</td>
+                    <td class="py-2.5 px-3 text-slate-600 italic">"Los auriculares tienen una cancelación de ruido impecable."</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="px-4 py-2 bg-slate-50 text-xs text-slate-500 border-t border-slate-200">
+              Ordenados alfabéticamente por cliente (Camila → Daniel → Valeria).
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 11: CONSULTA 6 -->
+      <section class="slide flex-col justify-start" data-slide="11">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-4">
+          <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-black font-mono border border-blue-300">CONSULTA 6 / 7</span>
+          <span class="text-xs text-slate-500 font-bold font-mono">Agrupación Geográfica • GROUP BY + COUNT(*)</span>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-black text-slate-900 mb-2">
+          6. Obtener la cantidad de clientes por país.
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">
+          <strong>Paso a paso:</strong> Se agrupan los registros de la tabla <code class="text-purple-700 font-mono font-bold">clientes</code> según su <code class="text-blue-700 font-mono font-bold">pais</code> mediante <code class="text-blue-700 font-mono font-bold">GROUP BY pais</code> y se contabiliza el volumen de clientes de cada nación con la función de agregación <code class="text-teal-700 font-mono font-bold">COUNT(*)</code>.
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1">
+          <!-- Código SQL -->
+          <div class="bg-slate-50 border-2 border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between">
+            <div class="bg-white px-4 py-2 flex items-center justify-between border-b border-slate-300">
+              <span class="text-xs font-mono font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="terminal" class="w-4 h-4 text-blue-600"></i> consulta_06.sql</span>
+              <button onclick="copySql(this)" data-code="SELECT &#10;  pais, &#10;  COUNT(*) AS total_clientes&#10;FROM clientes&#10;GROUP BY pais&#10;ORDER BY total_clientes DESC;" class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Código
+              </button>
+            </div>
+            <div class="p-5 font-mono text-sm sm:text-base leading-relaxed bg-white flex-1 text-slate-900">
+              <span class="sql-cmt">-- Conteo de clientes agrupados por país</span><br>
+              <span class="sql-kw">SELECT</span> <br>
+              &nbsp;&nbsp;pais, <br>
+              &nbsp;&nbsp;<span class="sql-fn">COUNT</span>(*) <span class="sql-kw">AS</span> total_clientes <br>
+              <span class="sql-kw">FROM</span> <span class="sql-tbl">clientes</span> <br>
+              <span class="sql-kw">GROUP BY</span> pais <br>
+              <span class="sql-kw">ORDER BY</span> total_clientes <span class="sql-kw">DESC</span>;
+            </div>
+            <div class="px-4 py-2 bg-slate-100 border-t border-slate-300 text-xs text-slate-600">
+              Toda columna en el SELECT que no use función agregada debe incluirse en el GROUP BY.
+            </div>
+          </div>
+
+          <!-- Resultado simulado -->
+          <div class="bg-white border-2 border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between shadow-sm">
+            <div class="bg-slate-100 px-4 py-2 border-b border-slate-300 flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="globe" class="w-4 h-4 text-emerald-600"></i> Clientes por País</span>
+              <span class="text-[11px] font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded">Distribución</span>
+            </div>
+            <div class="overflow-x-auto p-2 flex-1">
+              <table class="w-full text-xs font-mono text-left">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-300 text-slate-700 font-bold">
+                    <th class="py-2.5 px-3">pais</th>
+                    <th class="py-2.5 px-3">total_clientes</th>
+                    <th class="py-2.5 px-3">proporción</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-slate-800">
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-semibold">México</td>
+                    <td class="py-2.5 px-3 font-bold text-blue-700">14</td>
+                    <td class="py-2.5 px-3"><div class="h-2.5 bg-blue-600 rounded-full w-4/5"></div></td>
+                  </tr>
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-semibold">Colombia</td>
+                    <td class="py-2.5 px-3 font-bold text-blue-700">9</td>
+                    <td class="py-2.5 px-3"><div class="h-2.5 bg-sky-500 rounded-full w-3/5"></div></td>
+                  </tr>
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-semibold">Chile</td>
+                    <td class="py-2.5 px-3 font-bold text-blue-700">6</td>
+                    <td class="py-2.5 px-3"><div class="h-2.5 bg-purple-500 rounded-full w-2/5"></div></td>
+                  </tr>
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-semibold">Perú</td>
+                    <td class="py-2.5 px-3 font-bold text-blue-700">5</td>
+                    <td class="py-2.5 px-3"><div class="h-2.5 bg-emerald-500 rounded-full w-1/3"></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="px-4 py-2 bg-slate-50 text-xs text-slate-500 border-t border-slate-200">
+              Permite definir estrategias de marketing y envíos según el mercado principal.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 12: CONSULTA 7 -->
+      <section class="slide flex-col justify-start" data-slide="12">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-4">
+          <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-black font-mono border border-blue-300">CONSULTA 7 / 7</span>
+          <span class="text-xs text-slate-500 font-bold font-mono">Agrupación por Categoría • GROUP BY + COUNT(*)</span>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-black text-slate-900 mb-2">
+          7. Obtener la cantidad de productos por categoría.
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">
+          <strong>Paso a paso:</strong> Se agrupan los artículos del catálogo de la tabla <code class="text-purple-700 font-mono font-bold">productos</code> según el campo <code class="text-blue-700 font-mono font-bold">categoria</code> y se totaliza la variedad de productos ofrecidos en cada sección mediante <code class="text-teal-700 font-mono font-bold">COUNT(*)</code>.
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1">
+          <!-- Código SQL -->
+          <div class="bg-slate-50 border-2 border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between">
+            <div class="bg-white px-4 py-2 flex items-center justify-between border-b border-slate-300">
+              <span class="text-xs font-mono font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="terminal" class="w-4 h-4 text-blue-600"></i> consulta_07.sql</span>
+              <button onclick="copySql(this)" data-code="SELECT &#10;  categoria, &#10;  COUNT(*) AS total_productos&#10;FROM productos&#10;GROUP BY categoria&#10;ORDER BY total_productos DESC;" class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Código
+              </button>
+            </div>
+            <div class="p-5 font-mono text-sm sm:text-base leading-relaxed bg-white flex-1 text-slate-900">
+              <span class="sql-cmt">-- Conteo de catálogo por departamento/categoría</span><br>
+              <span class="sql-kw">SELECT</span> <br>
+              &nbsp;&nbsp;categoria, <br>
+              &nbsp;&nbsp;<span class="sql-fn">COUNT</span>(*) <span class="sql-kw">AS</span> total_productos <br>
+              <span class="sql-kw">FROM</span> <span class="sql-tbl">productos</span> <br>
+              <span class="sql-kw">GROUP BY</span> categoria <br>
+              <span class="sql-kw">ORDER BY</span> total_productos <span class="sql-kw">DESC</span>;
+            </div>
+            <div class="px-4 py-2 bg-slate-100 border-t border-slate-300 text-xs text-slate-600">
+              Permite identificar qué secciones tienen mayor variedad en stock.
+            </div>
+          </div>
+
+          <!-- Resultado simulado -->
+          <div class="bg-white border-2 border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between shadow-sm">
+            <div class="bg-slate-100 px-4 py-2 border-b border-slate-300 flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="layers" class="w-4 h-4 text-emerald-600"></i> Tabla de Resultados</span>
+              <span class="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">Catálogo</span>
+            </div>
+            <div class="overflow-x-auto p-2 flex-1">
+              <table class="w-full text-xs font-mono text-left">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-300 text-slate-700 font-bold">
+                    <th class="py-2.5 px-3">categoria</th>
+                    <th class="py-2.5 px-3">total_productos</th>
+                    <th class="py-2.5 px-3">diversidad</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-slate-800">
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-semibold">Electrónica</td><td class="py-2.5 px-3 font-bold text-blue-700">18</td><td class="py-2.5 px-3 text-slate-600">Amplia</td></tr>
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-semibold">Hogar</td><td class="py-2.5 px-3 font-bold text-blue-700">14</td><td class="py-2.5 px-3 text-slate-600">Media-Alta</td></tr>
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-semibold">Moda</td><td class="py-2.5 px-3 font-bold text-blue-700">11</td><td class="py-2.5 px-3 text-slate-600">Media</td></tr>
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-semibold">Deportes</td><td class="py-2.5 px-3 font-bold text-blue-700">8</td><td class="py-2.5 px-3 text-slate-600">Específica</td></tr>
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-semibold">Alimentos</td><td class="py-2.5 px-3 font-bold text-blue-700">6</td><td class="py-2.5 px-3 text-slate-600">Focalizada</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="px-4 py-2 bg-slate-50 text-xs text-slate-500 border-t border-slate-200">
+              Conclusión: Electrónica y Hogar concentran más del 50% de las referencias de la tienda.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 13: CICLO DE EJECUCIÓN LÓGICA EN SQL -->
+      <section class="slide flex-col justify-start" data-slide="13">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-4">
+          <div class="flex items-center gap-2 text-blue-700 font-extrabold text-xs uppercase tracking-wider">
+            <i data-lucide="cpu" class="w-4 h-4"></i> Fundamentos del Motor SQL
+          </div>
+          <span class="text-xs bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-full border border-emerald-300">
+            Resumen Metodológico Final
+          </span>
+        </div>
+
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+          Ciclo de Ejecución Lógica en SQL
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-600 mb-5">
+          Aunque escribimos <code class="text-blue-700 font-mono font-bold">SELECT</code> al inicio de la sentencia, el motor procesa las operaciones en este orden cronológico interno:
+        </p>
+
+        <!-- Pipeline de 6 pasos -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+          <div class="p-4 rounded-xl bg-blue-50 border-2 border-blue-300 text-center flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] font-black text-blue-800 bg-blue-200 px-2 py-0.5 rounded-full">1º PASO</span>
+              <h4 class="font-mono font-black text-blue-900 text-base mt-2">FROM / JOIN</h4>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-2">Carga tablas y cruza llaves FK.</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-purple-50 border-2 border-purple-300 text-center flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] font-black text-purple-800 bg-purple-200 px-2 py-0.5 rounded-full">2º PASO</span>
+              <h4 class="font-mono font-black text-purple-900 text-base mt-2">WHERE</h4>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-2">Filtra filas individuales.</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-amber-50 border-2 border-amber-300 text-center flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] font-black text-amber-800 bg-amber-200 px-2 py-0.5 rounded-full">3º PASO</span>
+              <h4 class="font-mono font-black text-amber-900 text-base mt-2">GROUP BY</h4>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-2">Agrupa registros homogéneos.</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-orange-50 border-2 border-orange-300 text-center flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] font-black text-orange-800 bg-orange-200 px-2 py-0.5 rounded-full">4º PASO</span>
+              <h4 class="font-mono font-black text-orange-900 text-base mt-2">HAVING</h4>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-2">Filtra agregaciones calculadas.</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-center flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] font-black text-emerald-800 bg-emerald-200 px-2 py-0.5 rounded-full">5º PASO</span>
+              <h4 class="font-mono font-black text-emerald-900 text-base mt-2">SELECT</h4>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-2">Proyecta columnas finales.</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-rose-50 border-2 border-rose-300 text-center flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] font-black text-rose-800 bg-rose-200 px-2 py-0.5 rounded-full">6º PASO</span>
+              <h4 class="font-mono font-black text-rose-900 text-base mt-2">ORDER BY</h4>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-2">Ordena el set (ASC / DESC).</p>
+          </div>
+        </div>
+
+        <!-- Cierre del taller -->
+        <div class="p-5 rounded-2xl bg-slate-50 border-2 border-slate-300 flex items-center justify-between">
+          <div>
+            <h4 class="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs">✓</span>
+              Taller de Modelado y Consultas SQL (Tienda Online) Concluido
+            </h4>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              Se modelaron 4 tablas relacionales, identificando llaves primarias/foráneas y respondiendo las 7 consultas esenciales para el negocio.
+            </p>
+          </div>
+          <button onclick="goToSlide(1)" class="px-4 py-2 bg-white border-2 border-slate-300 hover:bg-slate-100 text-slate-800 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 ml-4 shadow-sm">
+            <i data-lucide="rotate-ccw" class="w-4 h-4 text-blue-600"></i>
+            <span>Volver al Inicio</span>
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- BOTTOM STATUS & NAVIGATION FOOTER -->
+  <footer class="w-full bg-white border-t-2 border-slate-200 px-4 sm:px-8 py-3 flex items-center justify-between text-xs">
+    <div class="flex items-center space-x-3">
+      <span class="font-mono text-slate-600">
+        Diapositiva <strong id="currentSlideNum" class="text-slate-900 text-sm font-black">1</strong> de <span id="totalSlidesNum" class="font-bold">13</span>
+      </span>
+      <span class="text-slate-300 hidden sm:inline">|</span>
+      <span id="slideTitleMini" class="text-slate-600 font-semibold hidden sm:inline truncate max-w-xs md:max-w-md">Portada</span>
+    </div>
+
+    <div class="flex items-center space-x-2">
+      <button id="prevBtn" onclick="changeSlide(-1)" class="px-4 py-2 rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-800 font-bold transition flex items-center gap-1 shadow-sm">
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        <span>Anterior</span>
+      </button>
+
+      <button id="nextBtn" onclick="changeSlide(1)" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold transition flex items-center gap-1 shadow-md shadow-blue-500/20">
+        <span>Siguiente</span>
+        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </footer>
+
+  <!-- NOTIFICATION TOAST FOR SQL COPY -->
+  <div id="toast" class="fixed bottom-16 right-6 bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-2xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2.5 z-50 border border-slate-700">
+    <div class="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center text-slate-900">
+      <i data-lucide="check" class="w-3.5 h-3.5"></i>
+    </div>
+    <span>¡Código SQL copiado correctamente al portapapeles!</span>
+  </div>
+
+  <script>
+    // Inicializar iconos de Lucide
+    lucide.createIcons();
+
+    // Colección de Diapositivas
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    let currentSlide = 1;
+
+    // Títulos de las 13 diapositivas
+    const slideTitles = [
+      "1. Portada: Administración de Tienda Online",
+      "2. Lectura del Caso: Texto Completo (Sin Pistas)",
+      "3. Análisis del Texto: Detección con Marcadores de Color",
+      "4. Definición de Tablas: Diccionario y Tipos SQL (4 Tablas)",
+      "5. Diagrama Relacional (MER): Relaciones 1:N y M:N",
+      "6. Consulta 1: Nombres y correos de clientes registrados",
+      "7. Consulta 2: Productos de Electrónica con precio > 100",
+      "8. Consulta 3: Clientes ordenados por fecha de registro (DESC)",
+      "9. Consulta 4: Productos con stock < 10 unidades (ASC)",
+      "10. Consulta 5: Reseñas de 5 estrellas (INNER JOIN + ORDER BY)",
+      "11. Consulta 6: Cantidad de clientes por país (GROUP BY)",
+      "12. Consulta 7: Cantidad de productos por categoría (GROUP BY)",
+      "13. Teoría: Ciclo de Ejecución Lógica en SQL"
+    ];
+
+    // Poblar el selector desplegable
+    const dropdown = document.getElementById('slideDropdown');
+    slideTitles.forEach((title, index) => {
+      const opt = document.createElement('option');
+      opt.value = index + 1;
+      opt.textContent = title;
+      dropdown.appendChild(opt);
+    });
+
+    // Actualizar vista completa
+    function updatePresentation() {
+      slides.forEach((slide, idx) => {
+        if (idx + 1 === currentSlide) {
+          slide.classList.add('active');
+        } else {
+          slide.classList.remove('active');
+        }
+      });
+
+      document.getElementById('currentSlideNum').innerText = currentSlide;
+      document.getElementById('totalSlidesNum').innerText = totalSlides;
+      document.getElementById('headerSlideNum').innerText = currentSlide;
+      document.getElementById('headerTotalSlides').innerText = totalSlides;
+      document.getElementById('slideTitleMini').innerText = slideTitles[currentSlide - 1] || '';
+      dropdown.value = currentSlide;
+
+      const percent = (currentSlide / totalSlides) * 100;
+      document.getElementById('progressBar').style.width = `${percent}%`;
+
+      const isFirst = (currentSlide === 1);
+      const isLast = (currentSlide === totalSlides);
+
+      document.getElementById('prevBtn').disabled = isFirst;
+      document.getElementById('headerPrevBtn').disabled = isFirst;
+
+      const nextBtn = document.getElementById('nextBtn');
+      if (isLast) {
+        nextBtn.innerHTML = `<span>Reiniciar</span> <i data-lucide="rotate-ccw" class="w-4 h-4"></i>`;
+      } else {
+        nextBtn.innerHTML = `<span>Siguiente</span> <i data-lucide="chevron-right" class="w-4 h-4"></i>`;
+      }
+      lucide.createIcons();
+    }
+
+    function changeSlide(step) {
+      if (currentSlide === totalSlides && step === 1) {
+        currentSlide = 1;
+      } else {
+        currentSlide = Math.min(Math.max(1, currentSlide + step), totalSlides);
+      }
+      updatePresentation();
+    }
+
+    function goToSlide(slideNum) {
+      currentSlide = Math.min(Math.max(1, slideNum), totalSlides);
+      updatePresentation();
+    }
+
+    // Atajos de Teclado
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        changeSlide(1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        changeSlide(-1);
+      } else if (e.key === 'Home') {
+        goToSlide(1);
+      } else if (e.key === 'End') {
+        goToSlide(totalSlides);
+      } else if (e.key === 'f' || e.key === 'F') {
+        toggleFullscreen();
+      }
+    });
+
+    // Pantalla completa
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+          console.warn(`Fullscreen no disponible: ${err.message}`);
+        });
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+    }
+
+    document.getElementById('toggleFullscreenBtn').addEventListener('click', toggleFullscreen);
+
+    document.addEventListener('fullscreenchange', () => {
+      const icon = document.getElementById('fullscreenIcon');
+      if (document.fullscreenElement) {
+        icon.setAttribute('data-lucide', 'minimize');
+      } else {
+        icon.setAttribute('data-lucide', 'maximize');
+      }
+      lucide.createIcons();
+    });
+
+    // Copiar código SQL con portapapeles seguro
+    function copySql(button) {
+      const sqlCode = button.getAttribute('data-code');
+      const tempArea = document.createElement('textarea');
+      tempArea.value = sqlCode;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast();
+      } catch (err) {
+        console.error('Error al copiar: ', err);
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    function showToast() {
+      const toast = document.getElementById('toast');
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 2500);
+    }
+
+    // Carga inicial
+    window.onload = function() {
+      updatePresentation();
+    };
+  </script>
+</body>
+</html>
